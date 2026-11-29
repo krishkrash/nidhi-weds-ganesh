@@ -93,10 +93,10 @@ p { margin: 0 }
 .center::after { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 55% at 50% 47%, rgba(247,233,228,.35), rgba(247,233,228,0) 75%); pointer-events: none }
 
 /* the deck of event cards */
-.deck { position: absolute; inset: 0; z-index: 1; touch-action: pan-y }
+.deck { position: absolute; inset: 0; z-index: 4; touch-action: pan-y }   /* spans the whole spread so cards can overlap the flaps */
 .card {
   --x: 0%; --y: 0%; --r: 0deg; --s: 1;
-  position: absolute; left: 50%; top: 50%; width: 72%;
+  position: absolute; left: 49.05%; top: 50%; width: 46%;
   padding: 0; border: 3px solid #fffaf3; border-radius: 6px; background: #fffaf3; cursor: pointer;
   box-shadow: 0 18px 34px -14px rgba(29,39,71,.55), 0 2px 4px rgba(0,0,0,.12);
   transform: translate(-50%, -50%) translate(var(--x), var(--y)) rotate(var(--r)) scale(var(--s));
@@ -109,6 +109,9 @@ p { margin: 0 }
 .card[data-rank="2"] { --x: -10%; --y: -5%; --r: -7deg; --s: .86; z-index: 1 }
 .card.fly { --x: -135%; --y: -2%; --r: -20deg; z-index: 4; transition-duration: .38s; transition-timing-function: cubic-bezier(.5,0,.75,.4) }
 .card.flyback { --x: 135%; --y: -2%; --r: 20deg; z-index: 4; transition: none }
+/* back to the start: cards slide into one pile, then fan out again */
+.deck.gather .card { --x: 0%; --y: -2%; --r: 0deg; --s: .94; transition: transform .55s cubic-bezier(.6,0,.3,1) }
+.deck.gather .card[data-rank="0"] { --r: 0deg }
 /* before opening: cards wait below the fold */
 .fold:not(.open) .card { --y: 95%; --r: 0deg; --s: .9; opacity: 0; transition-delay: 0s }
 .fold.open:not(.settled) .card { transition: transform 1.1s cubic-bezier(.2,.9,.25,1.15), opacity .6s ease; transition-delay: calc(var(--d) + .7s) }
@@ -130,7 +133,7 @@ p { margin: 0 }
 .door {
   position: absolute; top: 0; bottom: 0; width: 24.15%; z-index: 5;
   transform-style: preserve-3d;
-  transition: transform 1.6s cubic-bezier(.65,.05,.25,1);
+  transition: transform 1.6s cubic-bezier(.65,.05,.25,1), z-index 0s;
   will-change: transform;
 }
 .door.l { left: 24.9%; transform-origin: left center }
@@ -142,6 +145,7 @@ p { margin: 0 }
 .door .back { transform: rotateY(180deg); background-image: url("img/wed2.jpg"); background-color: var(--paper) }
 .door.l .back { background-size: 401.6% 100%; background-position: 0 0 }      /* wed2 left panel: bells, "A day to remember" */
 .door.r .back { background-size: 373.1% 100%; background-position: 100% 0 }   /* wed2 right panel: December calendar */
+.fold.open .door { z-index: 3; transition: transform 1.6s cubic-bezier(.65,.05,.25,1), z-index 0s 1.4s }
 .fold.open .door.l { transform: rotateY(-180deg) }
 .fold.open .door.r { transform: rotateY(180deg) }
 .seal {
@@ -241,6 +245,13 @@ p { margin: 0 }
 .music[aria-pressed="true"] .off { display: none }
 .music:focus-visible { outline: 2px solid var(--rose); outline-offset: 3px }
 
+/* phones: keep the top line clear of the music button */
+@media (max-width: 699px) {
+  .gate > .caps { font-size: .7rem; letter-spacing: .14em; line-height: 1.7; padding-inline: 50px }
+  .gate > .caps .dot { display: none }
+  .gate > .caps .nl { display: block }
+  .music { width: 40px; height: 40px }
+}
 @media (min-width: 700px) {
   main { max-width: 46rem }
   .fold { --sc: 1.35 }
@@ -261,30 +272,30 @@ p { margin: 0 }
 <body>
 <main>
   <section class="gate" aria-label="Invitation cards">
-    <p class="caps">Two hearts · two worlds · one promise</p>
+    <p class="caps">Two hearts · two worlds<span class="dot"> · </span><span class="nl">one promise</span></p>
     <h1>Nidhi &amp; Ganesh</h1>
     <div class="fold" id="fold">
       <div class="sheet">
         <div class="center">
           <img class="bg" src="img/wed2.jpg" width="1738" height="1304"
             alt="Shri Ganeshay Namah, beneath an outline of Lord Ganesha, framed by flowers.">
-          <div class="deck" id="deck">
-            <button class="card" data-rank="0" style="--d:.75s" aria-label="Engagement card, Thursday 10 December. Show next card">
-              <img src="img/engagement.jpg" width="1000" height="1333" draggable="false"
-                alt="Engagement invitation: get ready to put your feet on the dance floor to celebrate. Thursday, December 10, 2026, 6:00 PM, Farmagudi Residency, Farmagudi, Goa.">
-            </button>
-            <button class="card" data-rank="1" style="--d:.95s" aria-label="Haldi card, Friday 11 December. Show next card">
-              <img src="img/haldi.jpg" width="1000" height="1333" draggable="false"
-                alt="Haldi Ceremony invitation: Friday, December 11, 2026, 11:00 AM, Kapsan Farm, Ponda, Goa.">
-            </button>
-            <button class="card" data-rank="2" style="--d:1.15s" aria-label="Wedding card, Saturday 12 December. Show next card">
-              <img src="img/wedding.jpg" width="1000" height="1500" draggable="false"
-                alt="Wedding Ceremony invitation: Saturday, December 12, 2026, 10:07 AM, Kapsan Farm, Ponda, Goa.">
-            </button>
-          </div>
         </div>
         <div class="door l" aria-hidden="true"><i class="front"></i><i class="back"></i></div>
         <div class="door r" aria-hidden="true"><i class="front"></i><i class="back"></i></div>
+        <div class="deck" id="deck">
+          <button class="card" data-rank="0" style="--d:.75s" aria-label="Engagement card, Thursday 10 December. Show next card">
+            <img src="img/engagement.jpg" width="1000" height="1333" draggable="false"
+              alt="Engagement invitation: get ready to put your feet on the dance floor to celebrate. Thursday, December 10, 2026, 6:00 PM, Farmagudi Residency, Farmagudi, Goa.">
+          </button>
+          <button class="card" data-rank="1" style="--d:.95s" aria-label="Haldi card, Friday 11 December. Show next card">
+            <img src="img/haldi.jpg" width="1000" height="1333" draggable="false"
+              alt="Haldi Ceremony invitation: Friday, December 11, 2026, 11:00 AM, Kapsan Farm, Ponda, Goa.">
+          </button>
+          <button class="card" data-rank="2" style="--d:1.15s" aria-label="Wedding card, Saturday 12 December. Show next card">
+            <img src="img/wedding.jpg" width="1000" height="1500" draggable="false"
+              alt="Wedding Ceremony invitation: Saturday, December 12, 2026, 10:07 AM, Kapsan Farm, Ponda, Goa.">
+          </button>
+        </div>
         <button class="seal" id="seal" aria-label="Open the invitation"><span class="pulse"></span></button>
       </div>
       <canvas class="sparkle" id="sparkle" aria-hidden="true"></canvas>
@@ -365,6 +376,7 @@ p { margin: 0 }
       $('dMap').href = ev.map; $('dCal').href = ev.cal;
       if (open) restart($('dBody'), 'fresh');
     }
+    if (typeof watchLast === 'function') watchLast();
   }
 
   function setOpen(open) {
@@ -401,6 +413,7 @@ p { margin: 0 }
   // send the top card off to the side and slide it in at the back
   function next() {
     if (busy || !fold.classList.contains('settled')) return;
+    if (order[0] === cards.length - 1) { regather(); return }   // past the last card: back to the start
     touch(); busy = true;
     var top = cards[order[0]];
     top.classList.add('fly');
@@ -422,6 +435,28 @@ p { margin: 0 }
     back.classList.remove('flyback');
     render();
     setTimeout(function () { busy = false }, 500);
+  }
+  // gather every card into one neat pile, then fan them out again in the original order
+  var deckEl = document.getElementById('deck');
+  function regather() {
+    if (busy || !fold.classList.contains('settled')) return;
+    touch(); busy = true; clearTimeout(autoBack);
+    deckEl.classList.add('gather');
+    setTimeout(function () {
+      order = [0, 1, 2];
+      render();
+      setTimeout(function () {
+        deckEl.classList.remove('gather');
+        setTimeout(function () { busy = false }, 700);
+      }, 350);
+    }, 600);
+  }
+  // after the Wedding card has been on top for a while, return to the start by itself
+  var autoBack;
+  function watchLast() {
+    clearTimeout(autoBack);
+    if (fold.classList.contains('settled') && order[0] === cards.length - 1)
+      autoBack = setTimeout(function () { if (lb.hidden) regather(); else watchLast() }, 6000);
   }
   function show(i) {
     if (busy || order[0] === i) return;
