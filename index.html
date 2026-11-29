@@ -118,9 +118,9 @@ p { margin: 0 }
 
 .deck-nav {
   width: 100%; max-width: 22rem; display: flex; justify-content: center; gap: 8px;
-  opacity: 0; transform: translateY(8px); transition: opacity .6s ease 2.4s, transform .6s ease 2.4s; pointer-events: none;
+  opacity: 0; transform: translateY(8px); transition: opacity .3s ease, transform .3s ease; pointer-events: none;
 }
-.deck-nav.on { opacity: 1; transform: none; pointer-events: auto }
+.deck-nav.on { opacity: 1; transform: none; pointer-events: auto; transition: opacity .6s ease 2.4s, transform .6s ease 2.4s }
 .deck-nav button {
   flex: 1 1 0; min-width: 0; font: 600 .66rem/1.2 var(--f-caps); letter-spacing: .1em; text-transform: uppercase;
   color: var(--ink-soft); background: rgba(255,250,243,.7); border: 1px solid rgba(176,135,58,.45); border-radius: 999px;
@@ -181,9 +181,9 @@ p { margin: 0 }
 /* details for the card on top */
 .details {
   width: 100%; display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center;
-  opacity: 0; transform: translateY(8px); transition: opacity .6s ease 1.8s, transform .6s ease 1.8s;
+  opacity: 0; transform: translateY(8px); transition: opacity .3s ease, transform .3s ease;
 }
-.details[data-open="true"] { opacity: 1; transform: none }
+.details[data-open="true"] { opacity: 1; transform: none; transition: opacity .6s ease 1.8s, transform .6s ease 1.8s }
 .details .body { display: flex; flex-direction: column; gap: 2px }
 .details .body.fresh { animation: fadeUp .45s ease }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
@@ -223,7 +223,14 @@ p { margin: 0 }
 }
 .lb button:hover { background: rgba(226,194,122,.18) }
 .lb button:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px }
-.lb .lb-close { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 8px); right: max(12px, env(safe-area-inset-right, 0px)) }
+.lb .lb-close { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: max(12px, env(safe-area-inset-right, 0px)); background: rgba(255,250,243,.12); font-size: 1.7rem }
+.lb .lb-back {
+  width: auto; height: auto; border-radius: 999px; padding: 12px 22px; margin-top: 2px;
+  font: 600 .72rem/1 var(--f-caps); letter-spacing: .16em; text-transform: uppercase;
+  background: #f3e3c4; color: var(--ink); border-color: #f3e3c4;
+}
+.lb .lb-back:hover { background: #fff4dc }
+html.lb-open .music { display: none }
 
 /* falling petals over the whole screen while the card opens */
 .petals { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40 }
@@ -331,6 +338,7 @@ p { margin: 0 }
       <span id="lbCap">Engagement · 10 Dec</span>
       <button id="lbNext" aria-label="Next card">&#8250;</button>
     </div>
+    <button class="lb-back" id="lbBack">&#8592; Back to invitation</button>
   </div>
 
   <canvas class="petals" id="petals" aria-hidden="true"></canvas>
@@ -389,7 +397,7 @@ p { margin: 0 }
     fold.classList.remove('settled');
     details.setAttribute('data-open', String(open));
     document.getElementById('deckNav').classList.toggle('on', open);
-    btn.hidden = open;                 // once open, the card stays open
+    btn.textContent = open ? 'Close the card' : 'Open the invitation';
     seal.setAttribute('aria-label', open ? 'Invitation opened' : 'Open the invitation');
     hint.textContent = open ? 'Swipe for the next celebration · tap a card to enlarge' : 'Tap the gold seal to open';
     if (open) {
@@ -400,7 +408,7 @@ p { margin: 0 }
         fold.classList.add('settled');
         if (!interacted && !reduce) nudgeTimer = setTimeout(nudge, 600);
       }, 3000);
-    } else { order = [0, 1, 2] }
+    } else { order = [0, 1, 2]; music.stop() }
     render();
   }
 
@@ -468,7 +476,7 @@ p { margin: 0 }
     if (order[1] === i) next(); else prev();
   }
 
-  btn.addEventListener('click', function () { setOpen(true) });
+  btn.addEventListener('click', function () { setOpen(!fold.classList.contains('open')) });
   seal.addEventListener('click', function () { setOpen(true) });
   tabs.forEach(function (t) { t.addEventListener('click', function () { show(+t.dataset.i) }) });
 
@@ -507,11 +515,17 @@ p { margin: 0 }
     touch(); lastFocus = document.activeElement;
     lbShow(i); lb.hidden = false;
     document.documentElement.style.overflow = 'hidden';
+    document.documentElement.classList.add('lb-open');
+    // let the phone's back button / back swipe close the card instead of leaving the page
+    try { history.pushState({ lb: 1 }, '', '#card') } catch (e) {}
     requestAnimationFrame(function () { lb.classList.add('on') });
     $('lbClose').focus();
   }
-  function closeLb() {
+  function closeLb(fromHistory) {
+    if (lb.hidden) return;
+    if (fromHistory !== true && history.state && history.state.lb) { history.back(); return }   // popstate finishes the close
     lb.classList.remove('on');
+    document.documentElement.classList.remove('lb-open');
     document.documentElement.style.overflow = '';
     setTimeout(function () { lb.hidden = true }, reduce ? 0 : 300);
     // keep the deck in step with what was being viewed
@@ -520,6 +534,8 @@ p { margin: 0 }
     if (lastFocus) lastFocus.focus();
   }
   $('lbClose').addEventListener('click', closeLb);
+  $('lbBack').addEventListener('click', closeLb);
+  window.addEventListener('popstate', function () { if (!lb.hidden) closeLb(true) });
   $('lbPrev').addEventListener('click', function () { lbShow(lbIdx - 1) });
   $('lbNext').addEventListener('click', function () { lbShow(lbIdx + 1) });
   lb.addEventListener('click', function (e) { if (e.target === lb || e.target.tagName === 'FIGURE') closeLb() });
@@ -535,6 +551,7 @@ p { margin: 0 }
     if (lx === null) return;
     var dx = e.clientX - lx, dy = e.clientY - ly; lx = null;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) lbShow(lbIdx + (dx < 0 ? 1 : -1));
+    else if (dy > 80 && dy > Math.abs(dx)) closeLb();          // swipe down to close
   });
 
 
@@ -635,7 +652,7 @@ p { margin: 0 }
   var music = (function () {
     var AC = window.AudioContext || window.webkitAudioContext;
     var song = $('song'), mbtn = $('music');
-    var ctx = null, gain = null, started = false, playing = false, VOL = .8;
+    var ctx = null, started = false, playing = false, VOL = .85;
 
     function bell() {
       if (!ctx) return;
@@ -648,32 +665,35 @@ p { margin: 0 }
         o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + p[2] + .1);
       });
     }
+    // The song plays through the plain <audio> element. Routing it through Web Audio
+    // lets the iPhone ring/silent switch mute it, so only the short bell uses Web Audio.
     function setup() {
-      if (!AC) return;
-      try {
-        ctx = new AC();
-        gain = ctx.createGain(); gain.gain.value = 0;
-        ctx.createMediaElementSource(song).connect(gain);
-        gain.connect(ctx.destination);
-      } catch (e) { ctx = null; gain = null }
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) {}
+      if (AC) { try { ctx = new AC() } catch (e) { ctx = null } }
+      song.preload = 'auto';
     }
-    function fade(to, sec, delay) {
-      if (gain) {
-        var t = ctx.currentTime + (delay || 0);
-        gain.gain.cancelScheduledValues(ctx.currentTime);
-        gain.gain.setValueAtTime(gain.gain.value, t);
-        gain.gain.linearRampToValueAtTime(to, t + sec);
-      } else { song.volume = to ? VOL : 0 }
+    var fadeTimer = null;
+    function fade(to, sec, done) {                       // volume ramp; iPhones ignore volume, so muted does the work there
+      clearInterval(fadeTimer);
+      var from = song.volume, steps = Math.max(1, Math.round(sec * 20)), k = 0;
+      fadeTimer = setInterval(function () {
+        k++;
+        try { song.volume = Math.min(1, Math.max(0, from + (to - from) * k / steps)) } catch (e) {}
+        if (k >= steps) { clearInterval(fadeTimer); if (done) done() }
+      }, 50);
     }
     function play(delay) {
       if (ctx) ctx.resume();
+      try { song.volume = 0 } catch (e) {}
+      song.muted = false;
       var p = song.play();
-      playing = true; fade(VOL, 2.5, delay || 0); setBtn();
+      playing = true; setBtn();
       if (p && p.catch) p.catch(function () { playing = false; setBtn() });
+      setTimeout(function () { if (playing) fade(VOL, 2) }, (delay || 0) * 1000);
     }
     function pause() {
-      playing = false; fade(0, .5); setBtn();
-      setTimeout(function () { if (!playing) song.pause() }, 550);
+      playing = false; setBtn();
+      fade(0, .5, function () { if (!playing) song.pause() });
     }
     function setBtn() {
       mbtn.setAttribute('aria-pressed', String(playing));
@@ -685,21 +705,38 @@ p { margin: 0 }
     document.addEventListener('visibilitychange', function () {
       if (!started) return;
       if (document.hidden) song.pause();
-      else if (playing) { if (ctx) ctx.resume(); song.play().catch(function () {}) }
+      else if (playing) { if (ctx) ctx.resume(); song.play().catch(function () { playing = false; setBtn() }) }
     });
 
     return {
+      // closing the card stops the music and hides its button
+      stop: function () {
+        if (!started) return;
+        if (playing) pause();
+        mbtn.hidden = true;
+      },
       start: function () {
-        if (started) return;
-        started = true;
-        try { localStorage.removeItem('invite-music') } catch (e) {}
-        setup();
+        if (!started) {
+          started = true;
+          try { localStorage.removeItem('invite-music') } catch (e) {}
+          setup();
+        }
         mbtn.hidden = false;
         if (ctx) ctx.resume();
         bell();
-        // the song starts silently now (it must begin on the tap) and swells in as the doors finish opening
-        play(1.5);
-        setTimeout(function () { try { song.currentTime = 0 } catch (e) {} }, 1450);   // so the song is heard from its first note
+        // the song must start on the tap, so it starts muted and comes in from its first note as the doors finish opening
+        song.muted = true;
+        try { song.currentTime = 0 } catch (e) {}
+        var p = song.play();
+        playing = true; setBtn();
+        if (p && p.catch) p.catch(function () { playing = false; setBtn() });
+        setTimeout(function () {
+          if (!playing) return;
+          try { song.currentTime = 0 } catch (e) {}
+          try { song.volume = 0 } catch (e) {}
+          song.muted = false;
+          fade(VOL, 2);
+        }, 1450);
       }
     };
   })();
